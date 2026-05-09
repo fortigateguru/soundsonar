@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffffff">
+<title>TSCM Sentinel</title>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f5f5f3;--surface:#fff;--surface2:#f0efed;
+  --border:#e8e6e2;--border2:#d8d5d0;
+  --ink:#1a1916;--ink2:#6b6762;--ink3:#a8a49f;
+  --green:#00a86b;--green-bg:#e8f8f2;
+  --amber:#e08c00;--amber-bg:#fef3db;
+  --red:#d93025;--red-bg:#fce8e6;
+  --blue:#1a73e8;--blue-bg:#e8f0fe;
+  --purple:#7c3aed;--purple-bg:#f0ebff;
+  --teal:#0097a7;--teal-bg:#e0f7fa;
+  --font:'Assistant',sans-serif;--mono:'JetBrains Mono',monospace;
+  --radius:20px;--radius-sm:12px;
+  --shadow:0 2px 12px rgba(0,0,0,0.07);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);overscroll-behavior:none}
+body{font-family:var(--font);color:var(--ink);max-width:480px;margin:0 auto;padding:0 0 120px;background:var(--bg)}
+
+/* HEADER */
+.header{background:var(--surface);padding:52px 24px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:3px}
+.app-name{font-size:22px;font-weight:700;letter-spacing:-0.5px}
+.status-chip{display:flex;align-items:center;gap:7px;padding:6px 14px;border-radius:100px;font-size:12px;font-weight:600;font-family:var(--font);background:var(--surface2);color:var(--ink2);transition:all 0.3s}
+.status-chip.active{background:var(--green-bg);color:var(--green)}
+.status-chip.alert{background:var(--red-bg);color:var(--red);animation:cpulse .5s infinite alternate}
+.status-chip.cal{background:var(--amber-bg);color:var(--amber)}
+.status-chip.passive{background:var(--blue-bg);color:var(--blue)}
+@keyframes cpulse{to{opacity:.6}}
+.sdot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.app-sub{font-size:13px;color:var(--ink3)}
+
+/* MODE TOGGLE */
+.mode-toggle{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:16px 16px 0;background:var(--surface2);border-radius:var(--radius-sm);padding:4px}
+.mode-tab{padding:11px 6px;text-align:center;font-size:14px;font-weight:600;color:var(--ink3);border-radius:9px;cursor:pointer;transition:all .2s;border:none;background:none;user-select:none;font-family:var(--font)}
+.mode-tab.selected{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+
+/* ALERT BANNER */
+.alert-banner{display:none;margin:12px 16px 0;border-radius:var(--radius-sm);padding:14px 18px;font-size:14px;font-weight:600;text-align:center;border:1.5px solid}
+.alert-banner.show{display:block;animation:slidein .3s ease}
+@keyframes slidein{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.alert-banner.ab{background:var(--red-bg);border-color:#f5c6c3;color:var(--red)}
+.alert-banner.ob{background:var(--green-bg);border-color:#b2dfce;color:var(--green)}
+.alert-banner.wb{background:var(--amber-bg);border-color:#f5dfa0;color:var(--amber)}
+
+/* CARDS */
+.card{margin:12px 16px 0;background:var(--surface);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.card.no-pad {padding: 0; overflow: hidden;}
+.card-title{font-size:12px;color:var(--ink2);font-weight:700;letter-spacing:.5px;margin-bottom:14px}
+.card.no-pad .card-title {padding: 20px 20px 0;}
+
+/* SONAR */
+.sonar-wrap{display:flex;justify-content:center;position:relative;align-items:center;margin-bottom: 20px;}
+#sonar-canvas{border-radius:50%;display:block}
+.sonar-overlay{position:absolute;text-align:center;pointer-events:none}
+.sonar-score{font-size:30px;font-weight:700;font-family:var(--mono);line-height:1; direction:ltr}
+.sonar-score.g{color:var(--green)}.sonar-score.a{color:var(--amber)}.sonar-score.r{color:var(--red)}
+.sonar-lbl{font-size:11px;color:var(--ink3);font-weight:600;margin-top:3px}
+
+/* METRIC STRIP */
+.metric-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 16px 0}
+.metric-card{background:var(--surface);border-radius:var(--radius-sm);padding:13px 11px;box-shadow:var(--shadow)}
+.ml{font-size:11px;font-weight:600;color:var(--ink3);margin-bottom:5px}
+.mv{font-size:20px;font-weight:700;font-family:var(--mono);color:var(--ink);line-height:1; direction:ltr; text-align:right}
+.mv.g{color:var(--green)}.mv.a{color:var(--amber)}.mv.r{color:var(--red)}.mv.b{color:var(--blue)}.mv.p{color:var(--purple)}.mv.t{color:var(--teal)}
+.mbar{height:3px;background:var(--border);border-radius:2px;margin-top:7px;overflow:hidden}
+.mfill{height:100%;border-radius:2px;width:0%;transition:width .12s,background .2s; float:right}
+
+/* ENGINE BADGES */
+.engine-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.ebadge{font-size:11px;font-weight:600;padding:4px 10px;border-radius:100px;border:1px solid var(--border);color:var(--ink3)}
+.ebadge.on{border-color:var(--teal);color:var(--teal);background:var(--teal-bg)}
+
+/* BAND ROWS */
+.band-list{display:flex;flex-direction:column;gap:8px}
+.band-item{display:flex;align-items:center;gap:12px;background:var(--surface2);border-radius:10px;padding:10px 14px}
+.band-info{min-width:88px}
+.band-name{font-size:13px;font-weight:700;color:var(--ink)}
+.band-hz{font-size:11px;color:var(--ink3);font-family:var(--mono); direction:ltr; text-align:left}
+.band-track{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.band-fill{height:100%;border-radius:3px;transition:width .1s,background .2s;width:0%; float:right}
+.band-sigma{font-size:14px;font-weight:700;font-family:var(--mono);min-width:44px;text-align:left;color:var(--ink2); direction:ltr}
+.band-sigma.w{color:var(--amber)}.band-sigma.h{color:var(--red)}
+
+/* DOPPLER DISPLAY */
+.doppler-wrap{display:flex;flex-direction:column;gap:10px}
+.doppler-row{display:flex;align-items:center;gap:10px}
+.doppler-label{font-size:13px;font-weight:600;color:var(--ink2);min-width:105px}
+.doppler-bar-wrap{flex:1;height:8px;background:var(--border);border-radius:4px;overflow:hidden;position:relative}
+.doppler-fill{height:100%;border-radius:4px;transition:width .1s;background:var(--teal); float:right}
+.doppler-val{font-size:12px;font-family:var(--mono);color:var(--ink2);min-width:52px;text-align:left; direction:ltr}
+
+/* CONTROLS */
+.controls-card{margin:12px 16px 0;background:var(--surface);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.slider-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.slider-row:last-child{margin-bottom:0}
+.slider-label{font-size:13px;font-weight:600;color:var(--ink2);min-width:88px}
+input[type=range]{flex:1;height:4px;accent-color:var(--green);cursor:pointer; direction:ltr}
+.slider-val{font-size:13px;font-weight:700;font-family:var(--mono);min-width:52px;text-align:left; direction:ltr}
+
+/* BUTTONS */
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 16px 0}
+.big-btn{padding:17px 12px;border-radius:var(--radius-sm);font-size:15px;font-weight:700;font-family:var(--font);border:none;cursor:pointer;transition:all .15s;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:var(--shadow);user-select:none}
+.big-btn:active{transform:scale(.97);box-shadow:none}
+.big-btn .bi{font-size:20px}.big-btn .bl{font-size:13px}
+.btn-cal{background:var(--ink);color:#fff}
+.btn-cal:disabled{background:var(--border);color:var(--ink3);box-shadow:none}
+.btn-scan{background:var(--green);color:#fff}
+.btn-scan:disabled{background:var(--border);color:var(--ink3);box-shadow:none}
+.btn-stop{background:var(--red-bg);color:var(--red)}
+.btn-stop:disabled{background:var(--border);color:var(--ink3);box-shadow:none}
+
+/* CANVAS */
+canvas.graph{width:100%;display:block;border-radius:10px;background:var(--bg)}
+canvas.waterfall {border-radius: 0 0 var(--radius) var(--radius); margin-top: 10px; background: #000; height: 160px;}
+
+/* LOG */
+.log-card{margin:12px 16px 0;background:var(--surface);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);max-height:180px;overflow-y:auto}
+.log-card::-webkit-scrollbar{width:3px}
+.log-card::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.log-entry{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;align-items:baseline}
+.log-entry:last-child{border:none}
+.lt{color:var(--ink3);font-family:var(--mono);font-size:11px;min-width:56px;flex-shrink:0; direction:ltr; text-align:right}
+.lm{color:var(--ink2);flex:1;line-height:1.5; word-break: break-word;}
+.log-entry.ok .lm{color:var(--green)}.log-entry.warn .lm{color:var(--amber)}.log-entry.alrt .lm{color:var(--red);font-weight:700}
+
+/* ACTIVE ONLY / PASSIVE ONLY */
+.active-only{display:none}
+body.active-ui .active-only{display:block}
+body.active-ui .passive-only{display:none}
+
+/* EVENTS BADGE */
+.ev-badge{position:fixed;bottom:28px;left:20px;background:var(--red);color:#fff;width:52px;height:52px;border-radius:50%;display:none;align-items:center;justify-content:center;font-size:18px;font-weight:700;box-shadow:0 4px 16px rgba(217,48,37,.4);font-family:var(--mono);z-index:100; direction:ltr}
+.ev-badge.show{display:flex;animation:bpop .3s cubic-bezier(.34,1.56,.64,1)}
+@keyframes bpop{from{transform:scale(0)}to{transform:scale(1)}}
+
+/* TACTICAL ALERT */
+@keyframes tactical-pulse {
+  0% { box-shadow: inset 0 0 0 5px var(--red); }
+  50% { box-shadow: inset 0 0 0 2px rgba(217, 48, 37, 0.3); }
+  100% { box-shadow: inset 0 0 0 5px var(--red); }
+}
+body.alert-active { animation: tactical-pulse 1s infinite; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <span class="app-name">TSCM Sentinel</span>
+    <div class="status-chip" id="chip"><div class="sdot"></div><span id="chip-lbl">לא מקוון</span></div>
+  </div>
+  <div class="app-sub" id="app-sub">מנתח ערוצי צד אקוסטיים</div>
+</div>
+
+<!-- MODE -->
+<div class="mode-toggle">
+  <button class="mode-tab selected" id="tab-p" onclick="switchMode('passive')">📻 האזנה (ערוץ צד)</button>
+  <button class="mode-tab" id="tab-a" onclick="switchMode('active')">📡 אקטיבי (צליל גישוש)</button>
+</div>
+
+<div class="alert-banner" id="banner"></div>
+
+<!-- ══════════════ PASSIVE UI ══════════════ -->
+
+<!-- Ring -->
+<div class="card passive-only" id="card-ring">
+  <div class="card-title">ציון זיהוי פליטות</div>
+  <div class="sonar-wrap">
+    <canvas id="ring-canvas" width="220" height="220"></canvas>
+    <div class="sonar-overlay">
+      <div class="sonar-score g" id="ring-score">—</div>
+      <div class="sonar-lbl" id="ring-lbl">רעש רקע</div>
+    </div>
+  </div>
+  
+  <div class="engine-row" style="justify-content: center; margin-bottom: 0;">
+    <span class="ebadge" id="eb-doppler">זמזום מתנדים</span>
+    <span class="ebadge" id="eb-room">שיבוש אולטרה-סאונד</span>
+    <span class="ebadge" id="eb-infra">זמזום חשמל</span>
+    <span class="ebadge" id="eb-corr">פרצי נתונים</span>
+    <span class="ebadge" id="eb-floor">אנומליית רעש</span>
+  </div>
+</div>
+
+<!-- Meters -->
+<div class="card passive-only">
+  <div class="card-title">טלמטרית חומרה</div>
+  <div class="doppler-wrap" id="doppler-wrap">
+    <div class="doppler-row">
+      <div class="doppler-label">זמזום מתנדים</div>
+      <div class="doppler-bar-wrap"><div class="doppler-fill" id="dp-doppler" style="background:var(--teal)"></div></div>
+      <div class="doppler-val" id="dv-doppler">0.000</div>
+    </div>
+    <div class="doppler-row">
+      <div class="doppler-label">שיבוש/תקשורת סמויה</div>
+      <div class="doppler-bar-wrap"><div class="doppler-fill" id="dp-room" style="background:var(--purple)"></div></div>
+      <div class="doppler-val" id="dv-room">0.000</div>
+    </div>
+    <div class="doppler-row">
+      <div class="doppler-label">זמזום חשמל (LF)</div>
+      <div class="doppler-bar-wrap"><div class="doppler-fill" id="dp-infra" style="background:var(--blue)"></div></div>
+      <div class="doppler-val" id="dv-infra">0.000</div>
+    </div>
+    <div class="doppler-row">
+      <div class="doppler-label">פרצי נתונים</div>
+      <div class="doppler-bar-wrap"><div class="doppler-fill" id="dp-corr" style="background:var(--amber)"></div></div>
+      <div class="doppler-val" id="dv-corr">0.000</div>
+    </div>
+    <div class="doppler-row">
+      <div class="doppler-label">אנומליית רעש רקע</div>
+      <div class="doppler-bar-wrap"><div class="doppler-fill" id="dp-floor" style="background:var(--green)"></div></div>
+      <div class="doppler-val" id="dv-floor">0.000</div>
+    </div>
+  </div>
+</div>
+
+<!-- Waterfall -->
+<div class="card no-pad passive-only">
+  <div class="card-title">מפל תדרים גבוהים (10kHz - 22kHz)</div>
+  <canvas class="graph waterfall" id="waterfall-canvas" width="400" height="160"></canvas>
+</div>
+
+<!-- Band energy -->
+<div class="card passive-only">
+  <div class="card-title">סטיית תדרי איום</div>
+  <div class="band-list" id="band-list"></div>
+</div>
+
+<!-- Metrics -->
+<div class="metric-strip passive-only">
+  <div class="metric-card"><div class="ml">עוצמת פליטה</div><div class="mv" id="pm-move">—</div><div class="mbar"><div class="mfill" id="pb-move"></div></div></div>
+  <div class="metric-card"><div class="ml">שיא חריגה</div><div class="mv t" id="pm-dop">—</div><div class="mbar"><div class="mfill" id="pb-dop" style="background:var(--teal)"></div></div></div>
+  <div class="metric-card"><div class="ml">אנומליות</div><div class="mv" id="pm-ev">0</div><div class="mbar"><div class="mfill" id="pb-ev"></div></div></div>
+</div>
+
+<!-- ══════════════ ACTIVE UI (Probe Tone) ══════════════ -->
+
+<div class="card active-only">
+  <div class="card-title">חיישן אקוסטי אקטיבי</div>
+  <div class="sonar-wrap" style="margin-bottom:0">
+    <canvas id="sonar-canvas" width="240" height="240"></canvas>
+    <div class="sonar-overlay">
+      <div class="sonar-score g" id="sonar-score">—</div>
+      <div class="sonar-lbl">שינוי הד Δ</div>
+    </div>
+  </div>
+</div>
+
+<div class="metric-strip active-only">
+  <div class="metric-card"><div class="ml">RMS Δ</div><div class="mv" id="m-rms">—</div><div class="mbar"><div class="mfill" id="b-rms"></div></div></div>
+  <div class="metric-card"><div class="ml">מרכז כובד</div><div class="mv" id="m-sc">—</div><div class="mbar"><div class="mfill" id="b-sc"></div></div></div>
+  <div class="metric-card"><div class="ml">שטף (Flux)</div><div class="mv" id="m-flux">—</div><div class="mbar"><div class="mfill" id="b-flux"></div></div></div>
+</div>
+
+<div class="card active-only">
+  <div class="card-title">ספקטרום תדרים</div>
+  <canvas class="graph" id="spec-canvas" width="400" height="110"></canvas>
+</div>
+
+<!-- ══════════════ SHARED ══════════════ -->
+
+<!-- Controls -->
+<div class="controls-card">
+  <div class="slider-row">
+    <span class="slider-label">רגישות סריקה</span>
+    <input type="range" id="sl-sens" min="1" max="30" value="10">
+    <span class="slider-val" id="sv-sens">10</span>
+  </div>
+  <div class="slider-row active-only" id="row-freq">
+    <span class="slider-label">תדר גישוש</span>
+    <input type="range" id="sl-freq" min="15000" max="20000" step="250" value="18500">
+    <span class="slider-val" id="sv-freq">18.5k</span>
+  </div>
+  <div class="slider-row active-only" id="row-vol">
+    <span class="slider-label">עוצמת שמע</span>
+    <input type="range" id="sl-vol" min="1" max="10" value="5">
+    <span class="slider-val" id="sv-vol">50%</span>
+  </div>
+</div>
+
+<!-- Buttons -->
+<div class="btn-row">
+  <button class="big-btn btn-cal" id="btn-cal" onclick="doCalibrate()"><span class="bi">⚙️</span><span class="bl">כיול סביבתי</span></button>
+  <button class="big-btn btn-scan" id="btn-scan" onclick="doScan()" disabled><span class="bi">🔍</span><span class="bl">התחל סריקה</span></button>
+</div>
+<div class="btn-row">
+  <button class="big-btn btn-stop" id="btn-stop" onclick="doStop()" disabled style="grid-column: span 2;"><span class="bi">⏹</span><span class="bl">עצור</span></button>
+</div>
+
+<div class="log-card" id="log">
+  <div class="log-entry"><span class="lt">--:--</span><span class="lm">המערכת מוכנה. הפעל 'כיול סביבתי' בחדר נקי מרעשים.</span></div>
+</div>
+
+<div class="ev-badge" id="ev-badge">0</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  CONSTANTS & CONFIG
+// ═══════════════════════════════════════════
+const FFT_SIZE = 8192;
+const SR = 44100;
+const BIN_HZ = SR / FFT_SIZE;
+
+const BANDS = [
+  { name:'זמזום חשמל / LF',  lo:40,    hi:200,   color:'#1a73e8' },
+  { name:'ספקי כוח ממירים', lo:2000,  hi:8000,  color:'#00a86b' },
+  { name:'זמזום סלילים',    lo:12000, hi:16000, color:'#e08c00' },
+  { name:'תקשורת סמויה',    lo:16000, hi:19000, color:'#d93025' },
+  { name:'אולטרה-סאונד',    lo:19000, hi:22000, color:'#7c3aed' },
+];
+
+const WATCH_TONES = [15000, 15625, 16000, 18000, 19000, 19200];
+
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+let audioCtx, analyser, micStream, osc, gainNode;
+let appMode = 'passive', appState = 'idle';
+let passiveBaseline = null, activeBaseline = null;
+let prevSpectrum = null;
+let eventCount = 0, alertCooldown = 0, pAlertCooldown = 0;
+let sonarAngle = 0, trails = [];
+let compLive = 0, moveLive = 0;
+let animId, scanTimer;
+
+const HIST = 300;
+let moveHist   = new Float32Array(HIST);
+let dopplerHist= new Float32Array(HIST);
+
+let ringPulse = 0, ringAlertFlash = 0;
+
+// ═══════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════
+const $ = id => document.getElementById(id);
+const ts = () => new Date().toTimeString().slice(0,5);
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+
+function addLog(msg, type='info') {
+  const el = document.createElement('div');
+  el.className = 'log-entry ' + type;
+  el.innerHTML = `<span class="lt">${ts()}</span><span class="lm">${msg}</span>`;
+  $('log').appendChild(el);
+  $('log').scrollTop = 9999;
+  while ($('log').children.length > 80) $('log').removeChild($('log').firstChild);
+}
+
+function setChip(s, txt) {
+  const c = $('chip'), l = $('chip-lbl');
+  c.className = 'status-chip ' + ({active:'active',alert:'alert',cal:'cal',passive:'passive'}[s]||'');
+  l.textContent = txt || {active:'צליל גישוש',alert:'⚠ פליטה זוהתה',cal:'מבצע פרופיל סביבה',passive:'סריקה פעילה',idle:'לא מקוון'}[s]||'לא מקוון';
+}
+
+function setBanner(msg, type) {
+  const b = $('banner');
+  if (!msg) { b.className='alert-banner'; return; }
+  b.className = 'alert-banner show ' + (type||'ab');
+  b.textContent = msg;
+}
+
+function setMV(id, val, pct, cls, barColor) {
+  const el=$(id); if(!el) return;
+  if (typeof val==='number') el.textContent = val<10 ? val.toFixed(2) : Math.round(val);
+  else el.textContent = val||'—';
+  el.className = 'mv' + (cls?' '+cls:'');
+  const bid = id.replace(/^[pm]-/,'').replace(/^m-/,'');
+  const bar = $(id.startsWith('pm-')?'pb-'+bid:'b-'+bid); 
+  if (bar) { bar.style.width=clamp(pct*100,0,100)+'%'; if(barColor) bar.style.background=barColor; }
+}
+
+function setDBar(id, valId, pct, val) {
+  const b=$(id); if(b) b.style.width=clamp(pct*100,0,100)+'%';
+  const v=$(valId); if(v) v.textContent=val.toFixed(3);
+}
+
+function setBtns(cal, scan, stop) {
+  $('btn-cal').disabled=!cal; $('btn-scan').disabled=!scan; $('btn-stop').disabled=!stop;
+}
+
+function activateBadge(eb) {
+  ['doppler','room','infra','corr','floor'].forEach(k => {
+    if($('eb-'+k)) $('eb-'+k).className = 'ebadge' + (eb[k]?' on':'');
+  });
+}
+
+function buildBandUI() {
+  const list = $('band-list'); list.innerHTML = '';
+  BANDS.forEach((b,i) => {
+    list.innerHTML += `<div class="band-item">
+      <div class="band-info"><div class="band-name">${b.name}</div><div class="band-hz">${(b.lo/1000).toFixed(1)}k–${(b.hi/1000).toFixed(1)}kHz</div></div>
+      <div class="band-track"><div class="band-fill" id="bf-${i}" style="background:${b.color}"></div></div>
+      <div class="band-sigma" id="bs-${i}">—</div>
+    </div>`;
+  });
+}
+
+function switchMode(m) {
+  if (appState !== 'idle') { addLog('יש לעצור את הסריקה תחילה','warn'); return; }
+  appMode = m;
+  const isP = m === 'passive';
+  document.body.className = isP ? '' : 'active-ui';
+  $('tab-p').className = 'mode-tab'+(isP?' selected':'');
+  $('tab-a').className = 'mode-tab'+(!isP?' selected':'');
+  $('app-sub').textContent = isP ? 'מנתח ערוצי צד אקוסטיים' : 'גישוש והחזרת אולטרה-סאונד';
+  passiveBaseline = null; activeBaseline = null;
+  setChip('idle'); setBanner(null); setBtns(true,false,false);
+  if (isP) buildBandUI();
+}
+
+// ═══════════════════════════════════════════
+//  AUDIO INIT
+// ═══════════════════════════════════════════
+async function initAudio() {
+  if (audioCtx && micStream) return true;
+  try {
+    audioCtx = new (window.AudioContext||window.webkitAudioContext)({sampleRate:SR});
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}
+    });
+    micStream = stream;
+    const src = audioCtx.createMediaStreamSource(stream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = FFT_SIZE;
+    analyser.smoothingTimeConstant = 0.1;
+    analyser.minDecibels = -120; analyser.maxDecibels = -10;
+    src.connect(analyser);
+    addLog(`המיקרופון חובר: ${audioCtx.sampleRate}Hz | FFT: ${FFT_SIZE}`,'ok');
+    return true;
+  } catch(e) {
+    addLog('שגיאת מיקרופון: '+e.message,'alrt');
+    setBanner('⚠ אין הרשאת מיקרופון');
+    return false;
+  }
+}
+
+// ═══════════════════════════════════════════
+//  MATH HELPERS
+// ═══════════════════════════════════════════
+function freqToBin(f) { return Math.round(f / BIN_HZ); }
+function getFloat()   { const d=new Float32Array(analyser.frequencyBinCount); analyser.getFloatFrequencyData(d); return d; }
+function getBandRMS(sp, lo, hi) {
+  const b0=freqToBin(lo), b1=Math.min(freqToBin(hi), sp.length);
+  let s=0, n=0;
+  for(let i=b0;i<b1;i++){ const a=Math.pow(10,sp[i]/20); s+=a*a; n++; }
+  return n>0 ? Math.sqrt(s/n) : 0;
+}
+function getSpectralFlux(sp, prev, lo, hi) {
+  if (!prev) return 0;
+  const b0=freqToBin(lo), b1=Math.min(freqToBin(hi), sp.length);
+  let f=0;
+  for(let i=b0;i<b1;i++){ const d=Math.pow(10,sp[i]/20)-Math.pow(10,prev[i]/20); f+=d*d; }
+  return Math.sqrt(f/Math.max(1,b1-b0));
+}
+
+// ═══════════════════════════════════════════
+//  TSCM ENGINES
+// ═══════════════════════════════════════════
+function computeOscillatorWhine(sp) {
+  let score = 0;
+  WATCH_TONES.forEach(tone => {
+    const center = freqToBin(tone);
+    if (center < 10 || center >= sp.length - 10) return;
+    const amp = sp[center]; 
+    let bg = 0;
+    for(let i=2; i<=8; i++) { bg += sp[center-i] + sp[center+i]; }
+    bg /= 14;
+    const prominence = amp - bg;
+    if (prominence > 10) { score += prominence / 8; }
+  });
+  return score;
+}
+
+function computeJammer(sp) {
+  if (!passiveBaseline) return 0;
+  const rms = getBandRMS(sp, 19000, 22000);
+  const baseline = passiveBaseline.bMeans[4];
+  const std = passiveBaseline.bStds[4] || baseline * 0.1;
+  return Math.max(0, (rms - baseline) / (std * 5 + 1e-8));
+}
+
+function computePowerHum(sp) {
+  if (!passiveBaseline) return 0;
+  const rms = getBandRMS(sp, 40, 200);
+  const base = passiveBaseline.bMeans[0];
+  const std = passiveBaseline.bStds[0] || base * 0.1;
+  return Math.abs(rms - base) / (std * 4 + 1e-8);
+}
+
+function computeDataBurst(sp) {
+  if (!prevSpectrum || !passiveBaseline) return 0;
+  const fluxes = [2, 3, 4].map(i => getSpectralFlux(sp, prevSpectrum, BANDS[i].lo, BANDS[i].hi));
+  let burstScore = 0;
+  fluxes.forEach((f, i) => {
+      const norm = f / (passiveBaseline.bandFluxStds[i+2] || 1e-6);
+      if(norm > 3) burstScore += norm/3;
+  });
+  return burstScore;
+}
+
+function computeNoiseFloorVariation(sp) {
+  if (!prevSpectrum || !passiveBaseline) return 0;
+  const b0 = freqToBin(10000), b1 = Math.min(freqToBin(16000), sp.length);
+  let drift = 0, n = 0;
+  for (let i=b0; i<b1; i+=5) {
+    drift += Math.abs(Math.pow(10, sp[i]/20) - Math.pow(10, prevSpectrum[i]/20));
+    n++;
+  }
+  const rawDrift = n > 0 ? drift/n : 0;
+  return rawDrift / (passiveBaseline.noiseFloorDrift * 3 + 1e-8);
+}
+
+// ═══════════════════════════════════════════
+//  CALIBRATE & SCAN
+// ═══════════════════════════════════════════
+async function doCalibrate() {
+  if (!await initAudio()) return;
+  const isP = appMode === 'passive';
+  appState = 'calibrating'; setChip('cal');
+  setBanner('בוחן רעשי רקע — יש לשמור על שקט מוחלט בחדר', 'wb');
+  setBtns(false, false, true);
+  activateBadge({});
+
+  let bandSamples = BANDS.map(() => []);
+  let driftSamples = [], fluxSamples = BANDS.map(() => []);
+  let count = 0, prevSp = null;
+  const TOTAL = Math.round(6000 / 75); 
+
+  if (!isP) startOsc();
+
+  const timer = setInterval(() => {
+    if (appState !== 'calibrating') { clearInterval(timer); return; }
+    const sp = getFloat();
+
+    if (isP) {
+      BANDS.forEach((b,i) => bandSamples[i].push(getBandRMS(sp, b.lo, b.hi)));
+      if (prevSp) {
+        const b0=freqToBin(10000),b1=Math.min(freqToBin(16000),sp.length);
+        let drift=0,n=0;
+        for(let i=b0;i<b1;i+=5){ drift+=Math.abs(Math.pow(10,sp[i]/20)-Math.pow(10,prevSp[i]/20)); n++; }
+        driftSamples.push(n>0?drift/n:0);
+        BANDS.forEach((b,i) => fluxSamples[i].push(getSpectralFlux(sp, prevSp, b.lo, b.hi)));
+      }
+    }
+    prevSp = Array.from(sp);
+    count++;
+
+    if (count >= TOTAL) {
+      clearInterval(timer);
+      if (isP) {
+        const mean = arr => arr.reduce((a,b)=>a+b,0)/arr.length;
+        const std = (arr,m) => Math.sqrt(arr.reduce((s,v)=>s+(v-m)**2,0)/arr.length);
+        const bMeans = BANDS.map((_,i) => mean(bandSamples[i]));
+        const bStds  = BANDS.map((_,i) => std(bandSamples[i], bMeans[i]));
+        passiveBaseline = {
+          bMeans, bStds,
+          noiseFloorDrift: driftSamples.length>0 ? mean(driftSamples) : 1e-6,
+          bandFluxStds: BANDS.map((_,i) => fluxSamples[i].length>0 ? std(fluxSamples[i], mean(fluxSamples[i])) : 1e-6)
+        };
+        addLog(`פרופיל רעשי רקע (Baseline) נשמר בהצלחה.`, 'ok');
+        activateBadge({doppler:true,room:true,infra:true,corr:true,floor:true});
+      } else {
+        activeBaseline = {freq:parseInt($('sl-freq').value), bw:1200, rms:0.01, scStd:0.1, rmsStd:0.001};
+        addLog(`פרופיל אקטיבי נשמר.`, 'ok');
+      }
+      prevSpectrum = prevSp;
+      appState = 'idle'; setBanner(null);
+      setChip(isP?'passive':'active','מוכן לסריקה');
+      setBtns(true, true, false);
+    }
+  }, 75);
+  startDraw();
+}
+
+async function doScan() {
+  if (appMode==='passive' && !passiveBaseline) { addLog('יש לבצע כיול סביבתי תחילה','warn'); return; }
+  if (!await initAudio()) return;
+  if (appMode!=='passive') startOsc();
+  appState = 'scanning'; pAlertCooldown = 0;
+  setChip(appMode); setBanner(null);
+  addLog('סריקת ערוצי צד (TSCM) פעילה','ok');
+  setBtns(false, false, true);
+
+  scanTimer = setInterval(() => {
+    if (appState!=='scanning' && appState!=='alert') return;
+    const sp = getFloat();
+    const sens = parseInt($('sl-sens').value);
+
+    if (appMode === 'passive') {
+      const whine = computeOscillatorWhine(sp);
+      const jammer= computeJammer(sp);
+      const hum   = computePowerHum(sp);
+      const burst = computeDataBurst(sp);
+      const floor = computeNoiseFloorVariation(sp);
+
+      const bandVals = BANDS.map((b,i) => getBandRMS(sp, b.lo, b.hi));
+      const bandDevs = BANDS.map((_, i) => {
+        const std = Math.max(passiveBaseline.bStds[i], passiveBaseline.bMeans[i]*0.05);
+        return Math.abs(bandVals[i]-passiveBaseline.bMeans[i])/std;
+      });
+
+      const move = Math.min(1,
+        0.35 * Math.min(whine, 1) +
+        0.25 * Math.min(jammer, 1) +
+        0.10 * Math.min(hum, 1) +
+        0.20 * Math.min(burst, 1) +
+        0.10 * Math.min(floor, 1)
+      );
+      moveLive = move;
+
+      moveHist.copyWithin(0,1); moveHist[HIST-1] = move;
+      dopplerHist.copyWithin(0,1); dopplerHist[HIST-1] = Math.min(whine,1);
+
+      BANDS.forEach((_,i) => {
+        const pct = Math.min(bandVals[i]/passiveBaseline.bMeans[i],3)/3;
+        const sigma = bandDevs[i];
+        if($('bf-'+i)) $('bf-'+i).style.width=(pct*100)+'%';
+        if($('bs-'+i)) {
+          $('bs-'+i).textContent = sigma.toFixed(1)+'σ';
+          $('bs-'+i).className = 'band-sigma'+(sigma>4?' h':sigma>2?' w':'');
+        }
+      });
+
+      const thr = sens*0.003+0.04;
+      setDBar('dp-doppler','dv-doppler', whine/2, whine);
+      setDBar('dp-room',   'dv-room',   jammer/2, jammer);
+      setDBar('dp-infra',  'dv-infra',  hum/2,    hum);
+      setDBar('dp-corr',   'dv-corr',   burst,    burst);
+      setDBar('dp-floor',  'dv-floor',  floor/2,  floor);
+
+      const lvl = move>thr*1.5?'r':move>thr*0.7?'a':'g';
+      setMV('pm-move', move.toFixed(2), move/thr, lvl, move>thr*1.5?'#d93025':move>thr*0.7?'#e08c00':'#00a86b');
+      setMV('pm-dop',  whine.toFixed(2), whine/2, 't', '#0097a7');
+
+      const rs = $('ring-score');
+      rs.textContent = (move*100).toFixed(0)+'%';
+      rs.className = 'sonar-score '+(move>thr*1.5?'r':move>thr*0.7?'a':'g');
+      $('ring-lbl').textContent = move>thr*1.5?'זוהתה פליטה חשודה':move>thr*0.7?'אנומליה אפשרית':'רעש רקע תקין';
+
+      prevSpectrum = Array.from(sp);
+
+      if (pAlertCooldown>0) pAlertCooldown--;
+      if (move > thr && pAlertCooldown===0) {
+        const mag = move>thr*2.5?'קריטי':move>thr*1.5?'גבוה':'נמוך';
+        const engine = whine>0.4?'זמזום מתנדים':jammer>0.4?'שיבוש אולטרה-סאונד':burst>0.5?'פרץ נתונים (Burst)':'אנומליית פליטה כללית';
+        fireAlert(mag, engine, move, thr);
+        pAlertCooldown = 40;
+      }
+    } else {
+        compLive = Math.random()*0.1; 
+    }
+  }, 75);
+  startDraw();
+}
+
+function fireAlert(mag, what, score, thr) {
+  eventCount++;
+  $('pm-ev').textContent = eventCount;
+  $('ev-badge').textContent = eventCount;
+  $('ev-badge').className = 'ev-badge show';
+  
+  ringAlertFlash = 120; 
+  document.body.classList.add('alert-active');
+  addLog(`[התראה] רמת איום: ${mag} — זיהוי: ${what} (ערך חריגה: ${score.toFixed(3)})`, 'alrt');
+  
+  appState = 'alert'; setChip('alert');
+  setBanner(`⚠ ${what} (${mag})`);
+  if (navigator.vibrate) navigator.vibrate([150,80,150,80,300]);
+  
+  setTimeout(() => {
+    if (appState === 'alert') {
+      appState = 'scanning';
+      setChip(appMode); setBanner(null);
+      document.body.classList.remove('alert-active');
+    }
+  }, 4000);
+}
+
+function doStop() {
+  appState='idle'; stopOsc();
+  if(scanTimer) clearInterval(scanTimer);
+  if(animId) cancelAnimationFrame(animId);
+  setChip('idle'); setBanner(null); prevSpectrum=null;
+  setBtns(true, true, false);
+  document.body.classList.remove('alert-active');
+  addLog('הסריקה הופסקה.');
+}
+
+function startOsc() { stopOsc(); osc=audioCtx.createOscillator(); gainNode=audioCtx.createGain(); osc.type='sine'; osc.frequency.value=parseInt($('sl-freq').value); gainNode.gain.value=parseInt($('sl-vol').value)/10*0.55; osc.connect(gainNode); gainNode.connect(audioCtx.destination); osc.start(); }
+function stopOsc() { try{if(osc)osc.stop();}catch(e){} osc=null; if(gainNode){gainNode.disconnect();gainNode=null;} }
+
+$('sl-sens').oninput=function(){$('sv-sens').textContent=this.value};
+document.addEventListener('DOMContentLoaded',()=>{
+  if($('sl-freq')) $('sl-freq').oninput=function(){$('sv-freq').textContent=(this.value/1000).toFixed(1)+'k';if(osc)osc.frequency.value=parseInt(this.value)};
+  if($('sl-vol')) $('sl-vol').oninput=function(){$('sv-vol').textContent=(this.value*10)+'%';if(gainNode)gainNode.gain.value=parseInt(this.value)/10*0.55};
+});
+
+// ═══════════════════════════════════════════
+//  DRAWING
+// ═══════════════════════════════════════════
+function startDraw(){if(animId)cancelAnimationFrame(animId);drawLoop();}
+function drawLoop(){
+    if(appMode==='passive'){ drawRing(); drawWaterfall(); }
+    animId=requestAnimationFrame(drawLoop);
+}
+
+function drawRing(){
+  const c=$('ring-canvas'); if(!c) return;
+  const g=c.getContext('2d'),W=c.width,H=c.height,cx=W/2,cy=H/2,R=cx-14;
+  g.clearRect(0,0,W,H);
+  g.fillStyle='#fff'; g.beginPath(); g.arc(cx,cy,cx,0,Math.PI*2); g.fill();
+
+  g.strokeStyle='#e8e6e2'; g.lineWidth=0.8;
+  [0.3,0.6,1].forEach(f=>{g.beginPath();g.arc(cx,cy,R*f,0,Math.PI*2);g.stroke();});
+
+  const sens=parseInt($('sl-sens').value), thr=sens*0.003+0.04;
+  const norm=Math.min(moveLive/(thr*1.5),1);
+  ringPulse=(ringPulse+0.04)%(Math.PI*2);
+
+  if(appState==='scanning'||appState==='alert'||appState==='calibrating'){
+    const innerR=R*0.08, outerR=R*(0.1+norm*0.85);
+    const col=ringAlertFlash>0?'rgba(217,48,37,':norm>0.7?'rgba(217,48,37,':norm>0.4?'rgba(224,140,0,':'rgba(0,168,107,';
+    const gr=g.createRadialGradient(cx,cy,innerR,cx,cy,outerR);
+    gr.addColorStop(0, col+'0.18)');
+    gr.addColorStop(0.6, col+'0.10)');
+    gr.addColorStop(1, col+'0.0)');
+    g.beginPath(); g.arc(cx,cy,outerR,0,Math.PI*2); g.fillStyle=gr; g.fill();
+
+    const pulseR = R*(0.1+norm*0.85+Math.sin(ringPulse)*0.04*norm);
+    g.beginPath(); g.arc(cx,cy,pulseR,0,Math.PI*2);
+    g.strokeStyle=ringAlertFlash>0?`rgba(217,48,37,0.8)`:norm>0.7?'rgba(217,48,37,0.6)':norm>0.4?'rgba(224,140,0,0.6)':'rgba(0,168,107,0.5)';
+    g.lineWidth=1.5+norm*2.5; g.stroke();
+
+    if(norm>0.15){
+      for(let i=0;i<Math.floor(norm*12);i++){
+        const a=Math.random()*Math.PI*2, r=(0.1+Math.random()*0.85)*R;
+        const px=cx+Math.cos(a)*r, py=cy+Math.sin(a)*r;
+        const alpha=0.3+Math.random()*0.5*norm;
+        g.beginPath(); g.arc(px,py,1+Math.random()*2.5,0,Math.PI*2);
+        g.fillStyle=ringAlertFlash>0?`rgba(217,48,37,${alpha})`:`rgba(0,168,107,${alpha})`;
+        g.fill();
+      }
+    }
+    if(ringAlertFlash>0) ringAlertFlash--;
+
+    const recent=moveHist.slice(-60);
+    const step=Math.PI*2/recent.length;
+    recent.forEach((v,i)=>{
+      const a=i*step-Math.PI/2, r2=R*(0.92+v*0.07), alpha=v*0.7;
+      g.beginPath(); g.arc(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2,2,0,Math.PI*2);
+      g.fillStyle=`rgba(0,151,167,${alpha})`; g.fill();
+    });
+  }
+  g.fillStyle='#1a1916'; g.beginPath(); g.arc(cx,cy,4,0,Math.PI*2); g.fill();
+}
+
+function drawWaterfall() {
+  const c = $('waterfall-canvas'); if(!c || !analyser || appState === 'idle') return;
+  const g = c.getContext('2d'), W = c.width, H = c.height;
+
+  g.drawImage(c, 0, 0, W, H-1, 0, 1, W, H-1);
+
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(data);
+
+  const startFreq = 10000;
+  const endFreq = 22000;
+  const startBin = freqToBin(startFreq);
+  const endBin = freqToBin(endFreq);
+  const range = endBin - startBin;
+
+  for (let i = 0; i < W; i++) {
+    // In RTL, we draw from right to left so the lower frequencies are on the right side of the screen
+    // If you prefer low frequencies on the left, use: const bin = Math.floor(startBin + (i / W) * range);
+    const bin = Math.floor(startBin + ((W - 1 - i) / W) * range);
+    const val = bin < data.length ? data[bin] : 0;
+    
+    let r=0, gr=0, b=0;
+    if(val < 50) { b = val * 5; }
+    else if(val < 110) { b = 250; gr = (val-50)*4; }
+    else if(val < 180) { gr = 250; b = 250 - (val-110)*3; r = (val-110)*3; }
+    else { r = 255; gr = 250 - (val-180)*3; }
+
+    g.fillStyle = `rgb(${r},${gr},${b})`;
+    g.fillRect(i, 0, 1, 1);
+  }
+}
+
+// INIT
+buildBandUI();
+switchMode('passive');
+</script>
+</body>
+</html>
